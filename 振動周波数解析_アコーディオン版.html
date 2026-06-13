@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>振動周波数解析 (アコーディオン版)</title>
+    <!-- MathJax の読み込み (数式を綺麗に表示するため) -->
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          displayMath: [['$$', '$$'], ['\\[', '\\]']],
+          processEscapes: true
+        }
+      };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            line-height: 1.6;
+            color: #24292e;
+            background-color: #f6f8fa;
+            margin: 0;
+            padding: 20px;
+        }
+        .app-container {
+            max-width: 1350px;
+            margin: 0 auto;
+            position: relative;
+        }
+        .content {
+            background: #fff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border: 1px solid #e1e4e8;
+            margin-right: 400px; /* 右側に固定配置するメモ帳用のスペースを確保 */
+            min-height: 850px;
+        }
+        .memo-sidebar {
+            position: fixed;
+            right: max(20px, calc((100% - 1350px) / 2 + 20px));
+            top: 20px;
+            width: 380px;
+            z-index: 100;
+        }
+        .memo-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border: 1px solid #e1e4e8;
+        }
+        .memo-card h3 {
+            margin-top: 0;
+            font-size: 1.2em;
+            color: #24292e;
+            border-bottom: 2px solid #0366d6;
+            padding-bottom: 8px;
+        }
+        #memo-area {
+            width: 100%;
+            height: 260px;
+            padding: 12px;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+            box-sizing: border-box;
+            background-color: #fafbfc;
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+        #memo-area:focus {
+            outline: none;
+            border-color: #0366d6;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(3,102,214,0.1);
+        }
+        .btn-danger {
+            background-color: #fafbfc;
+            color: #d73a49;
+            border-color: rgba(27,31,35,0.15);
+        }
+        .btn-danger:hover {
+            background-color: #cb2431;
+            color: #fff;
+            border-color: rgba(27,31,35,0.15);
+        }
+        @media (max-width: 992px) {
+            .content {
+                margin-right: 0; /* スマホ表示時は右側スペースを解除 */
+                min-height: auto;
+            }
+            .memo-sidebar {
+                position: static; /* スマホ表示時は固定配置を解除 */
+                width: 100%;
+                margin-top: 20px;
+            }
+            #memo-area {
+                height: 150px;
+            }
+        }
+        h1, h2, h3, h4, h5 {
+            color: #0366d6;
+            border-bottom: 1px solid #eaeaea;
+            padding-bottom: 8px;
+            margin-top: 24px;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        h1 {
+            font-size: 2.2em;
+            text-align: center;
+            border-bottom: 3px solid #0366d6;
+            padding-bottom: 15px;
+            color: #24292e;
+        }
+        h2 { 
+            font-size: 1.8em; 
+            border-bottom: 2px solid #0366d6; 
+            margin-top: 40px; 
+            color: #24292e;
+        }
+        h3 { font-size: 1.4em; }
+        h4 { font-size: 1.2em; border-bottom: none; margin-top: 20px; }
+        h5 { font-size: 1em; border-bottom: none; margin-bottom: 5px; color: #586069; }
+        p {
+            margin-top: 0;
+            margin-bottom: 16px;
+            text-align: justify;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #dfe2e5;
+        }
+        th, td {
+            border: 1px solid #dfe2e5;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f6f8fa;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f6f8fa;
+        }
+        ul, ol {
+            margin-top: 0;
+            margin-bottom: 20px;
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 6px;
+        }
+        code {
+            background-color: rgba(27,31,35,0.05);
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 85%;
+        }
+        .ocr-block {
+            margin-bottom: 30px;
+            padding: 15px;
+            background-color: #fafbfc;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+        }
+        .ocr-block h4 {
+            margin-top: 0;
+            border-bottom: 1px solid #e1e4e8;
+            padding-bottom: 8px;
+            color: #0366d6;
+        }
+        /* 数式の表示スタイル調整 */
+        .formula-container {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #fafbfc;
+            border-radius: 6px;
+            border: 1px solid #e1e4e8;
+        }
+        /* アコーディオン（details）のスタイル */
+        details {
+            margin-bottom: 16px;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            background-color: #fff;
+            overflow: hidden;
+            transition: border-color 0.2s ease;
+        }
+        details[open] {
+            border-color: #0366d6;
+            box-shadow: 0 2px 8px rgba(3,102,214,0.05);
+        }
+        summary {
+            padding: 12px 16px;
+            background-color: #f6f8fa;
+            cursor: pointer;
+            outline: none;
+            list-style: none; /* 標準の矢印を非表示 */
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+            border-bottom: 1px solid transparent;
+            transition: background-color 0.2s ease;
+        }
+        summary::-webkit-details-marker {
+            display: none; /* Safari用の標準矢印非表示 */
+        }
+        details[open] summary {
+            border-bottom-color: #e1e4e8;
+            background-color: #f1f8ff;
+        }
+        summary:hover {
+            background-color: #f1f8ff;
+        }
+        summary h3 {
+            margin: 0;
+            padding: 0;
+            border-bottom: none;
+            font-size: 1.15em;
+            color: #0366d6;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        /* カスタム矢印アイコン */
+        summary::after {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-right: 2px solid #586069;
+            border-bottom: 2px solid #586069;
+            transform: rotate(-45deg);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+            margin-right: 5px;
+        }
+        details[open] summary::after {
+            transform: rotate(45deg);
+            border-color: #0366d6;
+        }
+        .accordion-content {
+            padding: 20px 24px;
+            background-color: #fff;
+        }
+        /* 一括アクションバー */
+        .actions-bar {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .btn {
+            padding: 6px 12px;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 20px;
+            white-space: nowrap;
+            vertical-align: middle;
+            cursor: pointer;
+            user-select: none;
+            background-color: #fafbfc;
+            border: 1px solid rgba(27,31,35,0.15);
+            border-radius: 6px;
+            appearance: none;
+            color: #24292e;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #f3f4f6;
+            border-color: rgba(27,31,35,0.25);
+        }
+        .btn:active {
+            background-color: #edeff2;
+        }
+        /* 比較用テーブル */
+        .comparison-grid {
+            display: flex;
+            gap: 20px;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        .comparison-card {
+            border: 1px solid #e1e4e8;
+            padding: 20px;
+            border-radius: 6px;
+            background: #fafbfc;
+            flex: 1;
+            min-width: 280px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .comparison-card h5 {
+            color: #24292e;
+            font-size: 1.1em;
+            margin-top: 0;
+            border-bottom: 2px solid #e1e4e8;
+            padding-bottom: 5px;
+        }
+        /* 複数メモ管理用のスタイル */
+        .memo-item-details {
+            margin-bottom: 8px;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            background-color: #fafbfc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            user-select: none;
+        }
+        .memo-item-details:hover {
+            background-color: #f1f8ff;
+            border-color: #b3d4fc;
+        }
+        .memo-item-details.active-memo {
+            border-color: #0366d6;
+            background-color: #fff;
+            box-shadow: 0 2px 6px rgba(3,102,214,0.08);
+        }
+        .memo-item-title-wrapper {
+            font-size: 13.5px;
+            font-weight: 500;
+            color: #0366d6;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .memo-item-details.active-memo .memo-item-title-wrapper {
+            font-weight: bold;
+        }
+        .memo-item-actions {
+            display: flex;
+            gap: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="content">
+            <h1>振動周波数解析</h1>
+            <p><a href="https://satosokuteiki.com/upload/items/5317/vm-57_series.pdf">https://satosokuteiki.com/upload/items/5317/vm-57_series.pdf</a></p>
+        
+
+
+        <details>
+            <summary><h3>基本仕様</h3></summary>
+            <div class="accordion-content">
+                <ul>
+                    <li><strong>サンプリング周期：</strong>
+                        <ul>
+                            <li>時間平均レベル、最大値、最小値、最大値ホールド ： 125 µs（サンプリング周波数 8 kHz）</li>
+                            <li>時間率レベル ： 100 ms</li>
+                        </ul>
+                    </li>
+                    <li><strong>測定周波数範囲：</strong>
+                        <ul>
+                            <li>振動レベル ： 1 Hz～80 Hz</li>
+                            <li>振動加速度レベル ： 1 Hz～80 Hz</li>
+                        </ul>
+                    </li>
+                    <li><strong>3方向振動ピックアップ（PV-83C）：</strong>
+                        <ul>
+                            <li>基準感度 ： 60 mV/(m/s²)</li>
+                            <li>使用温度範囲 ： -10 ℃～50 ℃（結露しないこと）</li>
+                            <li>大きさ・重さ ： 約φ67×40.7 mm(D)（接続コード除く）、約300 g</li>
+                        </ul>
+                    </li>
+                </ul>
+                
+                <p>　構造：圧電式加速度ピックアップ</p>
+                
+                <div class="ocr-block">
+                    <h4>[構成概要] 圧電式加速度ピックアップの内部構造</h4>
+                    <ul>
+                        <li><strong>おもり:</strong> 振動を受けると慣性によって圧電体に力を加える役割を持ちます。</li>
+                        <li><strong>圧電体:</strong> 加えられた力（加速度）に比例した電荷（電圧信号）を発生させます。</li>
+                        <li><strong>ベース:</strong> 測定対象物に固定され、振動をピックアップ内部に伝えます。</li>
+                    </ul>
+                </div>
+
+                <div class="ocr-block">
+                    <h4>[構造比較] 圧電型加速度ピックアップ of 方式</h4>
+                    <div class="comparison-grid">
+                        <div class="comparison-card">
+                            <h5>■ 圧縮型</h5>
+                            <p>ベースの上に圧電素子、その上におもりが配置され、垂直方向の力（圧縮力・引っ張り力）がかかります。構造が単純で高剛性なのが特徴です。</p>
+                            <ul>
+                                <li>構成: おもり / 圧電素子 / 出力電極 / ベース</li>
+                            </ul>
+                        </div>
+                        <div class="comparison-card">
+                            <h5>■ シェア（せん断）型</h5>
+                            <p>ベースから突き出た三角や四角の支柱（ポスト）の側面に圧電素子とおもりが配置され、せん断方向（スライドする方向）の力がかかります。温度変化（焦電効果）によるノイズの影響を受けにくいのが特徴です。</p>
+                            <ul>
+                                <li>構成: おもり / 圧電素子 / 出力電極 / ベース</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <img src="画像.png" alt="圧電型加速度ピックアップの方式比較" style="max-width: 100%; height: auto; display: block; margin: 20px auto; border: 1px solid #e1e4e8; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+                </div>
+            </div>
+        </details>
+
+        <h2>第1部：振動周波数解析の基礎知識</h2>
+        
+        <details>
+            <summary><h3>1. サンプリング周期と測定周波数範囲</h3></summary>
+            <div class="accordion-content">
+                <h4>1.1 サンプリング周期とは？（時間の間隔）</h4>
+                <p>サンプリング周期（Sampling Period）は、連続するアナログ信号（振動の波）をデジタルデータに変換する際に、「どれくらいの間隔（時間）でデータを間引いて記録するか」という時間軸の指標です。単位は秒（s）やミリ秒（ms）で表されます。</p>
+                <ul>
+                    <li><strong>サンプリング周波数 ($f_s$):</strong> 1秒間に何回データを取得するか（単位：Hz）。</li>
+                    <li><strong>サンプリング周期 ($T_s$):</strong> 1回データを取ってから、次に取るまでの時間（単位：s）。</li>
+                </ul>
+                <p>両者の関係は以下の逆数となります。</p>
+                <div class="formula-container">
+                    $$T_s = \frac{1}{f_s}$$
+                </div>
+                <p><strong>例：</strong>サンプリング周波数が $1000\text{ Hz}$（1秒間に1000回測定）の場合、サンプリング周期は $\frac{1}{1000} = 0.001\text{ 秒}$（$1\text{ ms}$）となります。</p>
+
+                <h4>1.2 測定周波数範囲とは？（分析できる限界の幅）</h4>
+                <p>測定周波数範囲（Frequency Range）は、その測定系や分析器（FFTアナライザなど）が「どれくらい低い（遅い）振動から、どれくらい高い（速い）振動までを正しく捉えられるか」という周波数軸の能力・設定範囲です。単位はヘルツ（Hz）で表されます。</p>
+                <p>例えば、公害振動（振動規制法）の測定器であれば、人間の感覚に合わせた $1\text{ Hz} \sim 80\text{ Hz}$ や $1\text{ Hz} \sim 90\text{ Hz}$ が測定周波数範囲として定義されています。</p>
+
+                <h4>1.3 両者の決定的な違いと「密接な関係」</h4>
+                <p>概念としては「時間」と「周波数」で異なりますが、デジタル信号処理において<strong>測定周波数範囲の上限（最大周波数）は、サンプリング周期（周波数）によって強制的に決定</strong>されます。</p>
+                <p>ここに「サンプリング定理（サンプルの定理）」が関わってきます。</p>
+
+                <h5>■ サンプリング定理による縛り</h5>
+                <p>波を正しくデジタルで再現するには、**捉えたい振動の周波数の最低2倍以上の速さ（サンプリング周波数）で測定しなければならない**、というルールがあります。<br>これを数式で表すと以下のようになります。</p>
+                <div class="formula-container">
+                    $$\text{最大測定周波数}(f_{max}) \le \frac{f_s}{2} = \frac{1}{2 \cdot T_s}$$
+                </div>
+                <p>この限界の周波数を<strong>ナイキスト周波数</strong>と呼びます。</p>
+
+                <h5>■ 実際の測定器での処理</h5>
+                <p>実際の振動測定（デジタル処理）では、ナイキスト周波数ギリギリだと「折り返し誤差（エイリアシング）」というノイズが発生するため、余裕を持たせる（アンチエイリアシングフィルタをかける）のが一般的です。</p>
+                <p>そのため、実務上の有効な測定周波数範囲（最高周波数 $f_{max}$）は、**サンプリング周波数の約2.56分の1**（あるいは2倍強の余裕をみた数値）に設定されることが多いです。</p>
+            </div>
+        </details>
+        
+        <details>
+            <summary><h3>2. 振動測定におけるフィルタ（HPFとLPF）</h3></summary>
+            <div class="accordion-content">
+                <p>ハイパスフィルタ（High-Pass Filter / HPF）とローパスフィルタ（Low-Pass Filter / LPF）は、信号処理や振動測定、音響などで非常によく使われる、特定の下限や上限の周波数（遮断周波数）を境にして、必要な周波数成分だけを通過させ、不要な成分をカット（減衰）する回路やデジタル処理のことです。</p>
+                <p>波の形（時間軸のデータ）のままだと分かりにくいノイズを、周波数ごとに仕分ける「ふるい」のような役割を持っています。</p>
+                <p>それぞれの特徴と、実務での使われ方を整理しました。</p>
+
+                <h4>2.1 ハイパスフィルタ（HPF）とは？</h4>
+                <ul>
+                    <li><strong>意味:</strong> 高い（High）周波数を通過（Pass）させるフィルタです。</li>
+                    <li><strong>動き:</strong> 設定した周波数（遮断周波数）よりも高い周波数成分はそのまま通し、それより低い周波数成分をカットします。</li>
+                    <li><strong>別名:</strong> ローカットフィルタ（Low-Cut Filter）とも呼ばれます。</li>
+                </ul>
+
+                <h5>■ 実務での主な用途（振動測定・音響など）</h5>
+                <ul>
+                    <li><strong>低周波ノイズ（揺れ）の除去:</strong> 建物の微小な揺れや、測定中の風、人の歩行などによって発生する「超低周波のボワボワしたノイズ（ベースラインの揺らぎ）」をカットしたいときに使います。</li>
+                    <li><strong>音声の明瞭化:</strong> マイクに入る「ボコボコ」という風切り音や、空調の低い唸り音（ゴー音）を消して、人間の声を聞き取りやすくします。</li>
+                </ul>
+
+                <h4>2.2 ローパスフィルタ（LPF）とは？</h4>
+                <ul>
+                    <li><strong>意味:</strong> 低い（Low）周波数を通過（Pass）させるフィルタです。</li>
+                    <li><strong>動き:</strong> 設定した周波数（遮断周波数）よりも低い周波数成分はそのまま通し、それより高い周波数成分をカットします。</li>
+                    <li><strong>別名:</strong> ハイカットフィルタ（High-Cut Filter）とも呼ばれます。</li>
+                </ul>
+
+                <h5>■ 実務での主な用途（デジタル測定・分析など）</h5>
+                <ul>
+                    <li><strong>高周波ノイズ（電気ノイズ）の除去:</strong> センサーの配線などから拾ってしまう「ジー」「キーン」といった高周波の電気的ノイズを除去します。</li>
+                    <li><strong>アンチエイリアシング（折り返し誤差の防止）:</strong> デジタルで振動を測定する際、前述の「サンプリング定理」を満たすために、サンプリング周波数の2分の1以上の不要な高周波成分をあらかじめカットして、データが化ける（折り返しノイズが乗る）のを防ぐために必須の処理です。</li>
+                </ul>
+
+                <h4>2.3 実務的なフィルタ設定のイメージ（例：1 Hzを狙う場合）</h4>
+                <p>もし「$1\text{ Hz}$の振動」を正確に捉えたい場合の一般的なデジタルフィルタの設定例です。</p>
+                <ul>
+                    <li><strong>ローパスフィルタ（LPF）の設定: $10\text{ Hz} \sim 20\text{ Hz}$ あたり</strong><br>（1 Hzの成分は100%通しつつ、それ以上の不要なガタツキやノイズをシャットアウトします）</li>
+                    <li><strong>ハイパスフィルタ（HPF）の設定: OFF、または $0.1\text{ Hz} \sim 0.5\text{ Hz}$ あたり**<br>（1 Hz未満の「直流成分」や「完全なゼロ点のズレ」だけを落とし、1 Hzはしっかり残します）</li>
+                </ul>
+                <p>このようにフィルタを最適化してデジタル録音・キャプチャを行うことで、FFTをかけたときに迷うことなく「これが依頼のあった1 Hzの振動ピークです」と、保守性と信頼性の高いデータとして提示できるようになります。</p>
+            </div>
+        </details>
+
+        <details>
+            <summary><h3>3. 周波数帯ごとの特徴と代表的な原因</h3></summary>
+            <div class="accordion-content">
+                <p>一般的に、回転機械などの振動診断では以下のように「低周波・中周波・高周波」の3つに大きく分類して特徴を捉えます。</p>
+
+                <h4>3.1 低周波帯（おおむね $1\text{ Hz} \sim 100\text{ Hz}$）</h4>
+                <p>この帯域は、主に「構造体全体の揺れ」や「機械全体の回転そのもの（基本波）」に起因する特徴周波数が現れます。</p>
+                <ul>
+                    <li><strong>特徴周波数の現れ方:</strong> 機械 of 回転数（1回転あたり1回＝1次成分）や、その2倍・3倍の周波数にシャープなピークが出ます。</li>
+                    <li><strong>主な原因・現象:</strong>
+                        <ul>
+                            <li><strong>アンバランス（不釣り合い）:</strong> ファンやローターの重心のズレ（1次成分が激しく突出）。</li>
+                            <li><strong>ミスアライメント（軸芯のズレ）:</strong> モーターとポンプなどの軸が傾いて連結している（1次～3次成分が高くなる）。</li>
+                            <li><strong>ガタ（緩み）:</strong> ボルトの緩みや基礎の剛性不足（調波と呼ばれる、整数倍のピークが多数並ぶ）。</li>
+                            <li><strong>公害・環境振動:</strong> 道路交通、鉄道、建設工事などの地盤を伝わる振動（振動規制法の対象となる $1\text{ Hz} \sim 90\text{ Hz}$ 付近）。</li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <h4>3.2 中周波帯（おおむね $100\text{ Hz} \sim 1\text{ kHz}$）</h4>
+                <p>機械の内部部品の動きや、流体の流れなどに起因する特徴周波数が現れる帯域です。</p>
+                <ul>
+                    <li><strong>特徴周波数の現れ方:</strong> 羽根の枚数や歯車の歯数に回転数を掛け合わせた、少し高い周波数にピークが現れます。</li>
+                    <li><strong>主な原因・現象:</strong>
+                        <ul>
+                            <li><strong>ギヤの噛み合い（歯車振動）:</strong> 歯車 of 噛み合い周波数（歯数 × 回転周波数）。</li>
+                            <li><strong>ファン・ポンプの流体振動:</strong> 羽根が流体を押し出す際の振動（羽根の枚数 × 回転周波数）。</li>
+                            <li><strong>電磁振動:</strong> モーターの磁気的な不平衡（電源周波数の2倍など）。</li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <h4>3.3 高周波帯（おおむね $1\text{ Hz} \sim 10\text{ kHz}$ 以上）</h4>
+                <p>微小な隙間での金属同士の衝突や、摩擦といった「局所的な初期欠陥」の特徴周波数が現れる帯域です。</p>
+                <ul>
+                    <li><strong>特徴周波数の現れ方:</strong> 変位（揺れの大きさ）としては非常に小さいですが、加速度として高いピークや、不規則な高周波ノイズ（山型の盛り上がり）として現れます。</li>
+                    <li><strong>主な原因・現象:</strong>
+                        <ul>
+                            <li><strong>ベアリング（転がり軸受）の初期傷:</strong> ボールやレースに付いた微小な傷（ベアリングの型番から計算される固有の傷通過周波数「BPFI」「BPFO」など）。</li>
+                            <li><strong>潤滑不良・摩擦:</strong> 油膜切れによる金属接触。</li>
+                            <li><strong>キャビテーション:</strong> ポンプ内部で気泡が弾ける衝撃音・振動。</li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <h4>3.4 まとめ（診断のセオリー）</h4>
+                <p>特定の周波数を特定する際、以下のようなセオリーでアプローチします。</p>
+                <ol>
+                    <li><strong>まず回転数を調べる:</strong> 例えば「毎分3000回転（$50\text{ Hz}$）の機械」であれば、低周波帯の $50\text{ Hz}$ や $100\text{ Hz}$ の動きを注視します。</li>
+                    <li><strong>傷の周波数を計算する:</strong> ベアリングの傷であれば、数千Hzの高周波帯に現れる特定の計算式（特徴周波数）にヒットするかどうかをFFTで確認します。</li>
+                </ol>
+                <p>このように、周波数帯ごとに「何が起きるか」のマップを持っておくことで、測定データの保守性と信頼性がグッと高まります。</p>
+            </div>
+        </details>
+
+        <h2>第2部：精密機器・半導体分野における振動評価基準</h2>
+        
+        <details>
+            <summary><h3>4. 振動評価基準の規格と実務</h3></summary>
+            <div class="accordion-content">
+                <p>半導体製造装置などの精密機器を導入する際の振動測定では、一般的な「人間が感じる振動の規格（JIS等）」ではなく、精密機器の設置環境に特化した世界標準の評価基準である「VC曲線（Vibration Criterion Curves：振動基準曲線）」を使用するのが一般的です。</p>
+                <p>半導体工場やクリーンルームの床振動をデジタル測定・FFT解析する際には、このVC曲線が最大の指標となります。</p>
+                <p>規格の概要と、測定時の周波数範囲などの実務的なポイントを整理しました。</p>
+
+                <h4>4.1 精密機器・半導体分野のデファクトスタンダード「VC曲線」</h4>
+                <p>VC曲線は、国際半導体製造装置材料協会（SEMI）のガイドライン（SEMI F47 や SEMI E121 など）のベースにもなっている、微振動（マイクロ振動）の評価基準です。</p>
+                <p>特徴的なのは、評価の単位に「変位」や「加速度」ではなく、<strong>「振動速度（$rms$値：実効値）」</strong>を用いる点です。周波数帯ごとに許容される速度値が「VC-A」から「VC-G」までのグレードで細かく規定されています。</p>
+
+                <h5>■ 主なグレードと半導体装置の目安</h5>
+                <p>周波数範囲としては主に $1\text{ Hz} \sim 80\text{ Hz}$（または $100\text{ Hz}$）の間を 1/3オクターブバンドという幅で区切って評価します。</p>
+
+                <h5>■ VC曲線のグレード別許容基準表</h5>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>グレード</th>
+                            <th>許容速度基準 (rms)</th>
+                            <th>対象となる精密機器・半導体装置の目安</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>VC-A</strong></td>
+                            <td>$50\text{ }\mu\text{m/s}$ ($2000\text{ }\mu\text{inch/s}$)</td>
+                            <td>400倍程度の光学顕微鏡、線幅 $3\text{ }\mu\text{m}$ 程度までの検査装置</td>
+                        </tr>
+                        <tr>
+                            <td><strong>VC-B</strong></td>
+                            <td>$25\text{ }\mu\text{m/s}$ ($1000\text{ }\mu\text{inch/s}$)</td>
+                            <td>線幅 $1\text{ }\mu\text{m}$ までのリソグラフィ（露光）や一般的な検査装置</td>
+                        </tr>
+                        <tr>
+                            <td><strong>VC-C</strong></td>
+                            <td>$12.5\text{ }\mu\text{m/s}$ ($500\text{ }\mu\text{inch/s}$)</td>
+                            <td>電子顕微鏡（SEM）、線幅 $0.3\text{ }\mu\text{m}$ 以下の半導体製造・検査装置</td>
+                        </tr>
+                        <tr>
+                            <td><strong>VC-D</strong></td>
+                            <td>$6.25\text{ }\mu\text{m/s}$ ($250\text{ }\mu\text{inch/s}$)</td>
+                            <td>最先端の半導体露光装置（EUV等）、電子線描画装置、AFM（原子間力顕微鏡）</td>
+                        </tr>
+                        <tr>
+                            <td><strong>VC-E</strong></td>
+                            <td>$3.12\text{ }\mu\text{m/s}$ ($125\text{ }\mu\text{inch/s}$)</td>
+                            <td>最も振動を嫌う超微細ナノテクノロジー研究室・計測室の床</td>
+                        </tr>
+                    </tbody>
+                </table>
+            
+            <p>※VC-E以降も、技術の進歩に伴い、さらに厳しい「VC-F」「VC-G」といった基準が提案・運用されています。</p>
+
+            <div style="text-align: center; margin: 25px 0;">
+                <img src="VC曲線.png" alt="VC曲線（振動基準曲線）" style="max-width: 100%; height: auto; display: block; margin: 0 auto 10px auto; border: 1px solid #e1e4e8; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+                <p style="font-size: 0.85em; color: #586069; margin: 0;">
+                    出典元: <a href="https://www.ed-techno.org/prof-area/kankyo.pdf" target="_blank" rel="noopener noreferrer">https://www.ed-techno.org/prof-area/kankyo.pdf</a>
+                </p>
+            </div>
+
+                <h4>4.2 機器メーカー独自の「インハウス（社内）規格」</h4>
+                <p>半導体製造装置を導入する場合、上記のVC曲線をベースにしつつも、装置メーカー（ASML、東京エレクトロン、キヤノン、ニコンなど）が独自に「床振動許容基準」を周波数ごとに指定してくるケースがほとんどです。</p>
+
+                <h5>■ メーカー指定の例（トリパタイトグラフでの指定）</h5>
+                <p>メーカーからの仕様書には、横軸：周波数、縦軸：変位・速度・加速度を1つにまとめた「トリパタイトグラフ（三軸対数グラフ）」形式で許容値がプロットされていることが多いです。</p>
+                <ul>
+                    <li><strong>低周波（$1 \sim 10\text{ Hz}$ 付近）:</strong> 主に「変位（$\mu\text{m}$ や $\text{mm}$）」で規制（建物のゆっくりした揺れ対策）</li>
+                    <li><strong>中周波（$10 \sim 100\text{ Hz}$ 付近）:</strong> 主に「速度（$\mu\text{m/s}$）」または「加速度（$\text{m/s}^2$ や $\text{G}$）」で規制（周辺機械や空調からの振動対策）</li>
+                </ul>
+
+                <h4>4.3 実務（測定・解析）における重要なポイントとまとめ</h4>
+                <p>このクラスの精密機器導入測定を行う場合、前述の「デジタル測定の優位性」や「フィルタリング」の知識がそのまま活きます。</p>
+                <ul>
+                    <li><strong>測定周波数範囲の設定:</strong> 一般的には $1\text{ Hz} \sim 100\text{ Hz}$（またはメーカー指定により $200\text{ Hz}$ まで）をカバーできるように設定します。</li>
+                    <li><strong>ローパスフィルタ（LPF）の活用:</strong><br>高周波の電気ノイズやセンサーの固有振動によるノイズ（数百Hz～数kHz）が乗ると、1/3オクターブバンド分析やFFT解析の総合実効値（$rms$）が引き上げられてしまい、本来クリアしている床でも「不合格」と判定されてしまう危険があります。そのため、$100\text{ Hz}$ や $200\text{ Hz}$ 以上の高周波成分はLPFであらかじめ確実にカットして測定します。</li>
+                    <li><strong>高感度センサーの使用:</strong><br>人間が感じられないレベル（$\mu\text{m/s}$ オーダー）の微振動を測定するため、一般環境用ではなく、高感度かつ超ローノイズ（サーボ型や、高感度圧電型の加速度センサー）を使用する必要があります。</li>
+                </ul>
+
+                <h5>■ まとめ</h5>
+                <p>精密機器（半導体）の導入測定では、「VC曲線」のどのグレード（基本はVC-CやVC-Dなど）を満たしているか、あるいはメーカー提示の許容値スペクトル内にFFT解析結果が収まっているかを評価するのが公的なJIS等に代わるデファクトスタンダードの規格（手法）となります。</p>
+            </div>
+        </details>
+
+        <details>
+            <summary><h3>5. 振動レベル計 VM-57 ＋ 解析ソフト AS-70 による評価と対策</h3></summary>
+            <div class="accordion-content">
+                <p>リオンの最新世代の振動レベル計 VM-57 と、付属の3軸ピックアップ（PV-83C/PV-83Eなど）、そして波形処理ソフトウェア AS-70 を組み合わせたシステムについて解説します。</p>
+                <p>結論から申し上げますと、この構成におけるVC曲線（$1 \sim 80\text{ Hz}$ または $100\text{ Hz}$）への対応は、<strong>「公害振動レベル（$1\text{ Hz}$付近～）の周波数特性としての信頼性は極めて高いが、最先端半導体（VC-D～VC-Gクラス）の微微振動を測るには、センサーの『自己ノイズ（床ではなく機器自体が出すノイズ）』の面で信頼性の限界（床が合格でも不合格と出てしまうリスク）がある」**というのが、分析業界の実務的なシビアな評価になります。</p>
+                <p>「測定範囲」と「センサーの感度（自己ノイズ）」の2つの視点から、どこまでデータが信頼できるかを解説します。</p>
+
+                <h4>5.1 測定周波数範囲（1～100Hz）としての信頼性：【完璧】</h4>
+                <p>周波数の「幅」に関しては、文句なしの信頼性があります。</p>
+                <ul>
+                    <li><strong>理由:</strong> VC曲線が要求するメインの評価周波数帯は $1\text{ Hz} \sim 80\text{ Hz}$ です。VM-57はJIS規格（JIS C 1510）に準拠した $1 \sim 80\text{ Hz}$（または仕様により $100\text{ Hz}$）のフラットな感度を持っているため、周波数の取りこぼしは一切ありません。</li>
+                    <li><strong>AS-70での解析:</strong> ピックアップで収録した生の加速度波形（WAVEファイル）をAS-70に読み込ませれば、デジタル演算によって正確に「速度波形」や「FFT/オクターブ分析」へ変換・解析できます。</li>
+                </ul>
+
+                <h4>5.2 許容速度・許容加速度の「レベル（小ささ）」に対する信頼性：【注意が必要】</h4>
+                <p>問題は「どこまで微小な振動を、ノイズに埋もれずに測定できるか」という<strong>測定下限（感度）の信頼性</strong>です。</p>
+                <p>VM-57に標準付属するピックアップ（PV-83C/PV-83Eなど）は、主に道路交通や建設工事などの「公害振動（人間が感じるレベルの振動）」をターゲットに作られています。そのため、半導体工場クリーンルームの「人間には絶対に感知できない超微細振動（VC曲線クラス）」を測定しようとすると、以下の壁に当たります。</p>
+
+                <h5>■ VC曲線のグレード別の信頼度目安</h5>
+                <ul>
+                    <li><strong>VC-A / VC-B クラス（許容速度：$25 \sim 50\text{ }\mu\text{m/s}$）：【信頼性あり】</strong><br>一般的な精密機器、顕微鏡レベルの床振動であれば、VM-57のスペック上の測定下限（加速度レベルで約 $30\text{ dB}$ = 速度換算でおおむね数 $\mu\text{m/s} \sim 10\text{ }\mu\text{m/s}$ 付近）で十分に捉えられます。AS-70で積分して速度に変換しても、信頼できるデータとして客観的に提示可能です。</li>
+                    <li><strong>VC-C クラス（許容速度：$12.5\text{ }\mu\text{m/s}$）：【グレーゾーン（境界線）】</strong><br>このあたりから、環境の振動よりも「センサー自体が持つ電気的な自己ノイズ（フロアノイズ）」の方が大きくなり始めます。AS-70の画面上で、実際の床は静かなのに、センサーのノイズのせいでVC-Cのラインを上回って表示されてしまう（偽の不合格が出る）リスクが生じます。</li>
+                    <li><strong>VC-D ～ VC-E 以下（許容速度：$6.25\text{ }\mu\text{m/s}$ 以下）：【信頼性なし（測定不可）】</strong><br>最先端の半導体露光装置（EUV等）を導入する床の場合、完全にセンサーの自己ノイズに埋もれてしまいます。VM-57＋標準ピックアップでは、実際の床がいくら静かでも、測定結果はセンサーノイズを拾って「VC-C～D付近」で頭打ちになります。</li>
+                </ul>
+
+                <h4>5.3 実務で「信頼できるデータ」を出すためのアドバイス</h4>
+                <p>もし、今回の機械導入の要求基準が VC-A や VC-B（あるいはそれ以上緩い基準）であれば、今お持ちの VM-57 + AS-70 のセットで完全に信頼性の高いシームレスなデジタル解析・データ提出が可能です。</p>
+                <p>しかし、もしメーカーからの要求が VC-C、VC-D、あるいはそれ以下（微小振動）であった場合は、以下の対策が必要です。</p>
+                <ol>
+                    <li><strong>センサーを「高感度サーボ加速度計」等に変える</strong><br>リオンの超低周波・高感度サーボ加速度計（LS-10Cなど）を接続して測定するか、超高感度な圧電式センサーを使用する。</li>
+                    <li><strong>AS-70のローパスフィルタ（LPF）を最大活用する</strong><br>AS-70で解析する際、今回の測定範囲である $100\text{ Hz}$ 以上の高周波に存在する電気ノイズ（PCや電源のハミングなど）をLPFで徹底的にカットしてください。これを行うだけで、積分して速度・加速度を求める際のデジタル演算エラー（低域へのノイズの回り込み）を大幅に防ぎ、データレコーダのような古い手法には真似できない、デジタル特有のクリーンで保守性の高いデータを作成できます。</li>
+                </ol>
+            </div>
+        </details>
+
+        <details>
+            <summary><h3>6. 電圧レベルに基づくデータの信頼性評価</h3></summary>
+            <div class="accordion-content">
+                <h4>6.1 電圧レベルごとの「小さい」の判断基準</h4>
+                <ol>
+                    <li><strong>① 十分に測定できる範囲（$6\text{ mV} \sim 60\text{ mV}$ 以上）</strong>
+                        <ul>
+                            <li><strong>振動値:</strong> $0.1 \sim 1\text{ m/s}^2$ 以上</li>
+                            <li><strong>状態:</strong> 一般的な公害振動や機械のガタツキであれば、これくらいの電圧が出ます。デジタル処理（AS-70での解析）を行うにも十分すぎるほどクリーンな信号です。</li>
+                        </ul>
+                    </li>
+                    <li><strong>② 「小さい」と意識し始める境界線（$0.6\text{ mV} \sim 6\text{ mV}$）</strong>
+                        <ul>
+                            <li><strong>振動値:</strong> $0.01 \sim 0.1\text{ m/s}^2$</li>
+                            <li><strong>状態:</strong> かなり微小な振動です。精密機器の導入でいうと VC-A や VC-B（一般的な顕微鏡や検査装置の床）がこのレベルに位置します。VM-57+AS-70のシステムであれば、まだノイズに勝っているため正常に測定・解析が可能です。</li>
+                        </ul>
+                    </li>
+                    <li><strong>③ 測定限界としての「小さすぎる」レベル（$0.6\text{ mV}$ 未満）**
+                        <ul>
+                            <li><strong>振動値:</strong> $0.01\text{ m/s}^2$ 未満（公害振動レベルの表現でいうと $30\text{ dB}$ 未満）</li>
+                            <li><strong>状態:</strong> ここが実務上の「小さすぎる」のデッドラインです。</li>
+                        </ul>
+                    </li>
+                </ol>
+
+                <h4>6.2 なぜ $0.6\text{ mV}$ 未満だと小さすぎると判断するのか？</h4>
+                <p>理由は、VM-57という機器の「電気的な床（フロアノイズ）」にあります。</p>
+
+                <h5>1. 機器のスペック上の限界</h5>
+                <p>VM-57の仕様書における測定範囲の下限は、加速度レベルで「$30\text{ dB}$」付近とされています。これを電圧に換算すると、およそ $0.6\text{ mV}$（$600\text{ }\mu\text{V}$）になります。つまり、これより低い電圧の信号がセンサーから送られてきても、振動計の内部回路自体が持っているかすかな「ジー」という電気雑音と同化してしまいます。</p>
+
+                <h5>2. 現場のコードが拾うノイズの限界</h5>
+                <p>現場でセンサーのBNCケーブルを長く伸ばしたり、近くにパソコンやデータレコーダ、AC電源があったりすると、空間を飛び交う電磁波がコードに飛び込み、どうしても $0.1 \sim 0.5\text{ mV}$ 程度のノイズが勝手に発生します。<br>そのため、出力が $0.6\text{ mV}$ を下回るような微小振動は、床が揺れているのではなく「周りの電気ノイズを測っている」状態になってしまいます。</p>
+
+                <h5>■ 実務（AS-70）での見分け方</h5>
+                <p>AS-70でFFT解析やオクターブ分析をした際、グラフの底が $0.01\text{ m/s}^2$（あるいは $30\text{ dB}$）のあたりで真横に「ペタッ」と水平に揃ってそれ以上下に落ちない現象が起きます。</p>
+                <p>もしデータがこの水平線（ノイズフロア）にへばりついている場合は、「電圧が小さすぎて測定限界に達している（これ以上小さい振動は測れていない）」と判断してください。</p>
+
+                <h4>6.3 分析機器の出力による「データ信頼性」の3区分</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>出力電圧の目安</th>
+                            <th>位置づけ</th>
+                            <th>データの信頼性と実務での扱い</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>$2.0\text{ mV}$ 以上</strong></td>
+                            <td><strong>定量可能領域</strong></td>
+                            <td>
+                                <strong>【信頼性：極めて高い】</strong><br>
+                                デジタルデータの正確性が完全に担保される領域です。FFT解析でのピーク値やオクターブバンドの値をそのまま「確定値」として報告できます。
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>$0.6\text{ mV} \sim 2.0\text{ mV}$</strong></td>
+                            <td><strong>検出可能・定量困難領域</strong></td>
+                            <td>
+                                <strong>【信頼性：低い（参考値）】</strong><br>
+                                「振動はあるが、正確な数値はノイズの影響でブレている」状態です。実務上は「検出されたが定量下限未満（参考値○○）」と扱うのがセオリーです。
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>$0.6\text{ mV}$ 未満</strong></td>
+                            <td><strong>不検出（ND）領域</strong></td>
+                            <td>
+                                <strong>【信頼性：なし（測定不可）】</strong><br>
+                                完全にノイズに埋もれています。測定データは「ND (Not Detected)」または「定量下限未満（$&lt;0.01\text{ m/s}^2$）」と表記し、数値をそのまま出してはいけない領域です。
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </div>
+    
+    <div class="memo-sidebar">
+        <div class="memo-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0366d6; padding-bottom: 8px; margin-bottom: 15px;">
+                <h3 style="margin: 0; border: none; padding: 0; font-size: 1.2em;">📝 メモ入力・編集</h3>
+                <button id="btn-new-memo" class="btn" style="padding: 4px 8px; font-size: 12px; font-weight: bold;">➕ 新規追加</button>
+            </div>
+            <div style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+                <span id="current-memo-title" style="font-weight: bold; color: #0366d6; font-size: 14px;">メモ1</span>
+            </div>
+            <textarea id="memo-area" placeholder="ここにメモを残せます。自動的に保存され、下のリストに追加されます..."></textarea>
+            
+            <h3 style="margin-top: 25px; border-bottom: 2px solid #28a745; padding-bottom: 8px; font-size: 1.2em; color: #24292e;">🗂 保存済みメモ一覧</h3>
+            <div id="memo-list-container" style="max-height: 250px; overflow-y: auto; margin-top: 12px; padding-right: 5px;">
+                <!-- ここに動的にアコーディオンを生成 -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let memos = [];
+    try {
+        memos = JSON.parse(localStorage.getItem('vibration_memos')) || [];
+    } catch(e) {
+        memos = [];
+    }
+    let currentMemoId = null;
+
+    const memoArea = document.getElementById('memo-area');
+    const memoListContainer = document.getElementById('memo-list-container');
+    const btnNewMemo = document.getElementById('btn-new-memo');
+    const currentTitleSpan = document.getElementById('current-memo-title');
+
+    // エディタを未選択状態にクリア
+    function clearEditor() {
+        currentMemoId = null;
+        memoArea.value = '';
+        memoArea.disabled = true;
+        memoArea.placeholder = "保存済みメモの「編集」ボタンを押すか、「新規追加」ボタンを押すと、ここで編集できます。";
+        currentTitleSpan.textContent = 'メモ未選択';
+        
+        document.querySelectorAll('.memo-item-details').forEach(el => {
+            el.classList.remove('active-memo');
+        });
+    }
+
+    // 初期化
+    renderMemoList();
+    clearEditor();
+
+    // 新規メモ追加
+    function addNewMemo() {
+        const newId = Date.now();
+        
+        // メモの最大番号を見つける
+        let maxNum = 0;
+        const numPattern = /^メモ(\d+)$/;
+        memos.forEach(m => {
+            const match = m.title.match(numPattern);
+            if (match) {
+                const num = parseInt(match[1]);
+                if (num > maxNum) maxNum = num;
+            }
+        });
+        
+        const newMemo = {
+            id: newId,
+            title: `メモ${maxNum + 1}`,
+            content: ''
+        };
+        memos.push(newMemo);
+        currentMemoId = newId;
+        saveMemos();
+        renderMemoList();
+        loadMemo(newId);
+    }
+
+    // メモ保存
+    function saveMemos() {
+        localStorage.setItem('vibration_memos', JSON.stringify(memos));
+    }
+
+    // メモを別ウインドウで表示
+    function openMemoInNewWindow(id) {
+        const memo = memos.find(m => m.id === id);
+        if (!memo) return;
+        
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        const lines = (memo.content || '').split('\n');
+        let parsedHtml = '';
+        let currentNormalText = [];
+
+        // 質問と回答の判定用正規表現
+        const questionRegex = /^(質問|問)\s*(\d+)?[:.：．]?\s*(.*)$/;
+        const answerRegex = /^(回答|答)\s*[:：]?\s*(.*)$/;
+
+        let inQBlock = false;
+        let qText = '';
+        let qDetails = [];
+        let aText = '';
+        let hasAnswerStarted = false;
+
+        function flushNormal() {
+            if (currentNormalText.length > 0) {
+                const normalVal = currentNormalText.join('\n');
+                parsedHtml += `
+                    <div class="block-normal">
+                        <textarea class="normal-textarea" placeholder="ここにメモを入力してください..." oninput="rebuildAndSync(this)">${escapeHtml(normalVal)}</textarea>
+                        <div class="print-only-text">${escapeHtml(normalVal)}</div>
+                    </div>
+                `;
+                currentNormalText = [];
+            }
+        }
+
+        function flushQBlock() {
+            if (inQBlock) {
+                const qDetailsStr = qDetails.join('\n');
+                parsedHtml += `
+                    <div class="block-qa" data-question-text="${escapeHtml(qText)}" data-question-details="${escapeHtml(qDetailsStr)}">
+                        <div class="question-header">❓ ${escapeHtml(qText)}</div>
+                        ${qDetailsStr ? `<div class="question-details">${escapeHtml(qDetailsStr).replace(/\n/g, '<br>')}</div>` : ''}
+                        <textarea class="answer-textarea" placeholder="ここに回答を入力してください..." oninput="rebuildAndSync(this)">${escapeHtml(aText)}</textarea>
+                        <div class="print-only-text">${aText ? escapeHtml('回答：' + aText) : ''}</div>
+                    </div>
+                `;
+                inQBlock = false;
+                qText = '';
+                qDetails = [];
+                aText = '';
+                hasAnswerStarted = false;
+            }
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const qMatch = line.match(questionRegex);
+            
+            if (qMatch) {
+                flushQBlock();
+                flushNormal();
+                inQBlock = true;
+                qText = line;
+            } else if (inQBlock) {
+                const aMatch = line.match(answerRegex);
+                if (aMatch) {
+                    hasAnswerStarted = true;
+                    aText = aMatch[2];
+                } else if (hasAnswerStarted) {
+                    aText += (aText ? '\n' : '') + line;
+                } else {
+                    qDetails.push(line);
+                }
+            } else {
+                currentNormalText.push(line);
+            }
+        }
+        flushQBlock();
+        flushNormal();
+
+        const newWindow = window.open('', '_blank');
+        if (newWindow) {
+            newWindow.document.write(`
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${memo.title} - 振動周波数解析メモ</title>
+    <!-- MathJax の読み込み -->
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          displayMath: [['$$', '$$'], ['\\[', '\\]']],
+          processEscapes: true
+        }
+      };
+    <\/script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"><\/script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            line-height: 1.6;
+            color: #24292e;
+            background-color: #f6f8fa;
+            margin: 0;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border: 1px solid #e1e4e8;
+        }
+        .header {
+            border-bottom: 2px solid #0366d6;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 {
+            margin: 0;
+            color: #24292e;
+            font-size: 24px;
+        }
+        .btn-print {
+            padding: 6px 12px;
+            font-size: 14px;
+            font-weight: 500;
+            background-color: #0366d6;
+            color: #fff;
+            border: 1px solid rgba(27,31,35,0.15);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-decoration: none;
+        }
+        .btn-print:hover {
+            background-color: #0255b3;
+        }
+        .info-bar {
+            font-size: 13px;
+            color: #586069;
+            margin-bottom: 20px;
+            background-color: #f1f8ff;
+            padding: 10px 14px;
+            border-radius: 6px;
+            border: 1px solid #c8e1ff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 通常テキストエリア */
+        .block-normal {
+            margin-bottom: 20px;
+        }
+        .normal-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 15px;
+            line-height: 1.6;
+            resize: vertical;
+            box-sizing: border-box;
+            background-color: #fafbfc;
+            transition: border-color 0.2s, background-color 0.2s;
+            outline: none;
+        }
+        .normal-textarea:focus {
+            border-color: #0366d6;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(3,102,214,0.1);
+        }
+
+        /* 質問＋回答カード */
+        .block-qa {
+            background-color: #fafbfc;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .question-header {
+            font-weight: 600;
+            font-size: 16px;
+            color: #0366d6;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .question-details {
+            font-size: 14px;
+            color: #4f565f;
+            background-color: #fff;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            padding: 12px 15px;
+            margin-bottom: 12px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            word-break: break-all;
+        }
+        .answer-textarea {
+            width: 100%;
+            height: 90px;
+            padding: 10px 12px;
+            border: 1px solid #dfe2e5;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+            box-sizing: border-box;
+            background-color: #fff;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .answer-textarea:focus {
+            border-color: #28a745;
+            box-shadow: 0 0 0 3px rgba(40,167,69,0.1);
+        }
+
+        .print-only-text {
+            display: none;
+            white-space: pre-wrap;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #24292e;
+            margin-top: 5px;
+        }
+
+        @media print {
+            body {
+                background-color: #fff;
+                padding: 0;
+            }
+            .container {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+                max-width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .block-qa {
+                background-color: transparent;
+                border: none;
+                box-shadow: none;
+                padding: 10px 0;
+                border-bottom: 1px dashed #dfe2e5;
+                page-break-inside: avoid;
+            }
+            .question-header {
+                font-size: 16px;
+                color: #000;
+                margin-bottom: 8px;
+            }
+            .question-details {
+                border: none;
+                background-color: transparent;
+                padding: 0;
+                margin-bottom: 8px;
+                color: #333;
+            }
+            .normal-textarea, .answer-textarea {
+                display: none !important;
+            }
+            .print-only-text {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>${memo.title}</h1>
+            <button class="btn-print no-print" onclick="window.print()">印刷する / PDF保存</button>
+        </div>
+        <div class="info-bar no-print">
+            <span>💡 <strong>回答の入力</strong>: 「質問」ブロックの下の入力欄に回答を直接入力できます。入力した内容は元のメモへ自動的に保存・同期されます。</span>
+        </div>
+        <div id="memo-blocks-container">
+            ${parsedHtml}
+        </div>
+    </div>
+
+    <script>
+        // 自動高さ調整用
+        function adjustTextareaHeight(el) {
+            el.style.height = 'auto';
+            el.style.height = el.scrollHeight + 'px';
+        }
+
+        // 初期状態で高さを調整し、入力時にも連動させる
+        document.querySelectorAll('textarea').forEach(ta => {
+            adjustTextareaHeight(ta);
+            ta.addEventListener('input', () => adjustTextareaHeight(ta));
+        });
+
+        // テキストの再構築と親ウィンドウへのリアルタイム同期
+        function rebuildAndSync(triggerEl) {
+            // 印刷用プレビュー要素に値を反映
+            const parentBlock = triggerEl.closest('.block-normal, .block-qa');
+            if (parentBlock) {
+                const printDiv = parentBlock.querySelector('.print-only-text');
+                if (printDiv) {
+                    if (parentBlock.classList.contains('block-qa')) {
+                        printDiv.textContent = triggerEl.value ? '回答：' + triggerEl.value : '';
+                    } else {
+                        printDiv.textContent = triggerEl.value;
+                    }
+                }
+            }
+
+            const container = document.getElementById('memo-blocks-container');
+            const divs = container.children;
+            let newContent = '';
+            
+            for (let div of divs) {
+                if (div.classList.contains('block-normal')) {
+                    const textarea = div.querySelector('.normal-textarea');
+                    if (textarea && textarea.value.trim() !== '') {
+                        newContent += textarea.value + '\n';
+                    }
+                } else if (div.classList.contains('block-qa')) {
+                    const qText = div.getAttribute('data-question-text');
+                    const qDetails = div.getAttribute('data-question-details') || '';
+                    const textarea = div.querySelector('.answer-textarea');
+                    if (textarea) {
+                        newContent += qText + '\n';
+                        if (qDetails) {
+                            newContent += qDetails + '\n';
+                        }
+                        if (textarea.value.trim() !== '') {
+                            newContent += '回答：' + textarea.value + '\n';
+                        }
+                    }
+                }
+            }
+            
+            const finalContent = newContent.trim();
+            if (window.opener && !window.opener.closed) {
+                window.opener.updateMemoContentFromChild(${memo.id}, finalContent);
+            }
+        }
+    <\/script>
+</body>
+</html>
+            `);
+            newWindow.document.close();
+        }
+    }
+
+    // 子ウィンドウ（別窓）からメモ内容をリアルタイム同期・保存する関数
+    window.updateMemoContentFromChild = function(id, newContent) {
+        const memo = memos.find(m => m.id === id);
+        if (memo) {
+            memo.content = newContent;
+            saveMemos();
+            
+            // 現在メインウィンドウでこのメモを編集中の場合、テキストエリアの表示も同期する
+            if (currentMemoId === id) {
+                memoArea.value = newContent;
+            }
+        }
+    };
+
+    // 特定のメモをロード
+    function loadMemo(id) {
+        const memo = memos.find(m => m.id === id);
+        if (memo) {
+            currentMemoId = id;
+            memoArea.value = memo.content;
+            memoArea.disabled = false;
+            memoArea.placeholder = "ここにメモを残せます。自動的に保存され、下のリストに追加されます...";
+            currentTitleSpan.textContent = memo.title;
+            
+            // アクティブなメモのスタイルクラスを更新
+            document.querySelectorAll('.memo-item-details').forEach(el => {
+                el.classList.remove('active-memo');
+            });
+            const activeEl = document.getElementById(`details-${id}`);
+            if (activeEl) activeEl.classList.add('active-memo');
+        }
+    }
+
+    // メモリスト描画
+    function renderMemoList() {
+        memoListContainer.innerHTML = '';
+        if (memos.length === 0) {
+            memoListContainer.innerHTML = '<p style="font-size: 13px; color: #586069; text-align: center;">保存されたメモはありません</p>';
+            return;
+        }
+        
+        memos.forEach((memo) => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'memo-item-details';
+            itemDiv.id = `details-${memo.id}`;
+            if (memo.id === currentMemoId) {
+                itemDiv.classList.add('active-memo');
+            }
+            
+            // 項目クリックで別窓で開く
+            itemDiv.addEventListener('click', () => {
+                openMemoInNewWindow(memo.id);
+            });
+            
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'memo-item-title-wrapper';
+            titleSpan.innerHTML = `📄 ${memo.title}`;
+            
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = 'memo-item-actions';
+            actionsDiv.addEventListener('click', (e) => {
+                e.stopPropagation(); // ボタンクリックが親の別窓表示を誘発するのを防ぐ
+            });
+            
+            const editBtn = document.createElement('button');
+            editBtn.className = 'btn';
+            editBtn.style.padding = '3px 8px';
+            editBtn.style.fontSize = '12px';
+            editBtn.textContent = '編集';
+            editBtn.addEventListener('click', () => {
+                loadMemo(memo.id);
+            });
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'btn btn-danger';
+            deleteBtn.style.padding = '3px 8px';
+            deleteBtn.style.fontSize = '12px';
+            deleteBtn.textContent = '削除';
+            deleteBtn.addEventListener('click', () => {
+                if (confirm(`${memo.title} を削除しますか？`)) {
+                    memos = memos.filter(m => m.id !== memo.id);
+                    saveMemos();
+                    if (currentMemoId === memo.id) {
+                        clearEditor();
+                    }
+                    renderMemoList();
+                }
+            });
+            
+            actionsDiv.appendChild(editBtn);
+            actionsDiv.appendChild(deleteBtn);
+            
+            itemDiv.appendChild(titleSpan);
+            itemDiv.appendChild(actionsDiv);
+            
+            memoListContainer.appendChild(itemDiv);
+        });
+    }
+
+    // 自動保存イベント
+    memoArea.addEventListener('input', () => {
+        const memo = memos.find(m => m.id === currentMemoId);
+        if (memo) {
+            memo.content = memoArea.value;
+            saveMemos();
+        }
+    });
+
+    // 新規メモ作成イベント
+    btnNewMemo.addEventListener('click', () => {
+        addNewMemo();
+    });
+</script>
+</body>
+</html>
